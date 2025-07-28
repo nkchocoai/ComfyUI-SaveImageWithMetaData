@@ -7,7 +7,7 @@ def get_lora_model_name_stack(node_id, obj, prompt, extra_data, outputs, input_d
     toggled_on = input_data[0]["toggle"][0]
     
     if toggled_on:
-        return get_lora_data_stack(input_data, "lora_\d_name")
+        return get_lora_data_stack(input_data, r"lora_\d_name")
     else:
         return []
 
@@ -15,20 +15,20 @@ def get_lora_model_name_stack(node_id, obj, prompt, extra_data, outputs, input_d
 def get_lora_model_hash_stack(node_id, obj, prompt, extra_data, outputs, input_data):
     return [
         calc_lora_hash(model_name, input_data)
-        for model_name in get_lora_data_stack(input_data, "lora_\d_name")
+        for model_name in get_lora_data_stack(input_data, r"lora_\d_name")
     ]
 
 
 def get_lora_strength_model_stack(node_id, obj, prompt, extra_data, outputs, input_data):
     if input_data[0]["mode"][0] == "advanced":
-        return get_lora_data_stack(input_data, "lora_\d_model_strength")
-    return get_lora_data_stack(input_data, "lora_\d_strength")
+        return get_lora_data_stack(input_data, r"lora_\d_model_strength")
+    return get_lora_data_stack(input_data, r"lora_\d_strength")
 
 
 def get_lora_strength_clip_stack(node_id, obj, prompt, extra_data, outputs, input_data):
     if input_data[0]["mode"][0] == "advanced":
-        return get_lora_data_stack(input_data, "lora_\d_clip_strength")
-    return get_lora_data_stack(input_data, "lora_\d_strength")
+        return get_lora_data_stack(input_data, r"lora_\d_clip_strength")
+    return get_lora_data_stack(input_data, r"lora_\d_strength")
 
 
 def get_lora_data_stack(input_data, attribute):
