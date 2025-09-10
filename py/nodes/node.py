@@ -113,7 +113,7 @@ class SaveImageWithMetaData(BaseNode):
                         metadata.add_text(x, json.dumps(extra_pnginfo[x]))
                 if save_workflow_image == False:
                     metadata.add_text("workflow", "")
-            
+
             filename_prefix = self.format_filename(filename_prefix, pnginfo_dict)
             output_path = os.path.join(self.output_dir, filename_prefix)
             if not os.path.exists(os.path.dirname(output_path)):
@@ -146,16 +146,37 @@ class SaveImageWithMetaData(BaseNode):
                     quality=quality,
                     lossless=lossless_webp,
                 )
-                exif_bytes = piexif.dump(
-                    {
-                        "Exif": {
-                            piexif.ExifIFD.UserComment: piexif.helper.UserComment.dump(
-                                parameters, encoding="unicode"
-                            ),
-                        },
-                    }
-                )
-                piexif.insert(exif_bytes, file_path)
+                # Add workflow and parameters to EXIF data for jpeg and webp,
+                # mirroring the method used by alexopus/ComfyUI-Image-Saver.
+                try:
+                    zeroth_ifd = {}
+                    exif_ifd = {}
+
+                    # 1. Store the full workflow data (prompt and extra_pnginfo) in the 0th IFD.
+                    # This uses general-purpose text tags like 'Model' and 'Make' to hold JSON data.
+                    if save_workflow_image:
+                        if prompt is not None:
+                            zeroth_ifd[piexif.ImageIFD.Model] = f"prompt:{json.dumps(prompt, separators=(',', ':'))}".encode('utf-8')
+
+                        if extra_pnginfo is not None:
+                            # Use descending tag numbers starting from 'Make' to avoid collisions.
+                            for i, (k, v) in enumerate(extra_pnginfo.items()):
+                                 zeroth_ifd[piexif.ImageIFD.Make - i] = f"{k}:{json.dumps(v, separators=(',', ':'))}".encode('utf-8')
+
+                    # 2. Store the A1111-style parameters string in the standard UserComment field.
+                    if parameters:
+                        exif_ifd[piexif.ExifIFD.UserComment] = piexif.helper.UserComment.dump(
+                            parameters, encoding="unicode"
+                        )
+
+                    # 3. Assemble the final EXIF dictionary and insert it into the image file.
+                    if zeroth_ifd or exif_ifd:
+                        exif_dict = {"0th": zeroth_ifd, "Exif": exif_ifd}
+                        exif_bytes = piexif.dump(exif_dict)
+                        piexif.insert(exif_bytes, file_path)
+
+                except Exception as e:
+                    print(f"Warning: Could not save metadata to {file_format} file in {file_path}. Reason: {e}")
 
             if save_workflow_json:
                 file_path_workflow = os.path.join(
